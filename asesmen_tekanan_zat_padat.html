@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asesmen Sumatif — Tekanan pada Zat Padat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --paper:#EEF3F8;
+    --grid:#CBD9E6;
+    --ink:#132038;
+    --panel:#FFFFFF;
+    --accent:#D6455A;
+    --accent-dark:#B22F44;
+    --accent-2:#2C6E9B;
+    --success:#1E7D4F;
+    --success-bg:#E5F5EC;
+    --danger-bg:#FCEAEA;
+    --muted:#5C6B7E;
+    --line:#D8E1EA;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size:28px 28px;
+    min-height:100vh;
+    padding:32px 16px 80px;
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--accent-dark);
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:8px;height:8px;border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 0 3px rgba(214,69,90,.18);
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:clamp(26px,4vw,34px);
+    line-height:1.15;
+    margin:0 0 6px;
+    letter-spacing:-.01em;
+  }
+  .sub{color:var(--muted);font-size:15px;margin:0 0 28px;}
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:28px;
+    margin-bottom:20px;
+    box-shadow:0 1px 2px rgba(19,32,56,.04);
+  }
+  .meta-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px 24px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    margin:20px 0 26px;
+    padding-top:20px;
+    border-top:1px dashed var(--line);
+  }
+  .meta-grid div span{display:block;}
+  .meta-label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;}
+  .meta-value{color:var(--ink);font-weight:600;}
+  label.field-label{
+    display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ink);
+  }
+  input[type=text]{
+    width:100%;
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    padding:12px 14px;
+    border-radius:9px;
+    border:1.5px solid var(--line);
+    background:#FBFCFE;
+    outline:none;
+    transition:border-color .15s;
+  }
+  input[type=text]:focus{border-color:var(--accent-2);}
+  select{
+    width:100%;
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    padding:12px 14px;
+    border-radius:9px;
+    border:1.5px solid var(--line);
+    background:#FBFCFE;
+    outline:none;
+    color:var(--ink);
+    transition:border-color .15s;
+    appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1L7 7L13 1' stroke='%235C6B7E' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;
+    background-position:right 14px center;
+  }
+  select:focus{border-color:var(--accent-2);}
+  select:disabled{background-color:#F2F4F7;color:var(--muted);cursor:not-allowed;}
+  .btn{
+    appearance:none;border:none;cursor:pointer;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;font-size:15px;
+    padding:13px 26px;
+    border-radius:10px;
+    background:var(--ink);
+    color:#fff;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:transform .12s ease, background .15s;
+  }
+  .btn:hover{background:#1c2e50;transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn:disabled{background:#A9B3C1;cursor:not-allowed;transform:none;}
+  .btn-accent{background:var(--accent);}
+  .btn-accent:hover{background:var(--accent-dark);}
+  .btn-block{width:100%;justify-content:center;}
+  .btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);}
+  .btn-ghost:hover{background:#F2F5F9;}
+
+  /* ---- gauge (signature element) ---- */
+  .gauge-wrap{display:flex;justify-content:center;margin:8px 0 18px;}
+  .gauge-readout{
+    text-align:center;font-family:'JetBrains Mono',monospace;
+  }
+  .gauge-readout .num{font-size:42px;font-weight:700;line-height:1;}
+  .gauge-readout .lbl{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:4px;}
+  .needle{transform-origin:130px 130px; transition:transform 1s cubic-bezier(.34,1.56,.64,1);}
+
+  /* ---- top bar during quiz ---- */
+  .topbar{
+    position:sticky;top:12px;z-index:5;
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:12px 18px;
+    margin-bottom:22px;
+    box-shadow:0 4px 14px rgba(19,32,56,.06);
+  }
+  .timer{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;font-size:20px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .timer.warn{color:var(--accent);}
+  .progress-track{
+    flex:1;margin:0 18px;height:6px;background:var(--line);border-radius:4px;overflow:hidden;
+  }
+  .progress-fill{height:100%;background:var(--accent-2);width:0%;transition:width .2s;}
+  .progress-text{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);white-space:nowrap;}
+
+  .qcard{margin-bottom:16px;}
+  .qhead{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;}
+  .qnum{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;color:#fff;background:var(--ink);
+    min-width:30px;height:30px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;
+  }
+  .qtext{font-size:15.5px;line-height:1.55;white-space:pre-line;padding-top:3px;}
+  .options{display:flex;flex-direction:column;gap:9px;margin-left:42px;}
+  .opt{
+    display:flex;align-items:center;gap:12px;
+    border:1.5px solid var(--line);
+    border-radius:9px;
+    padding:11px 14px;
+    cursor:pointer;
+    transition:border-color .12s, background .12s;
+  }
+  .opt:hover{border-color:var(--accent-2);background:#F6FAFD;}
+  .opt input{accent-color:var(--accent-2);width:16px;height:16px;flex-shrink:0;}
+  .opt .optlet{
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:12px;
+    color:var(--accent-2);width:18px;flex-shrink:0;
+  }
+  .opt.selected{border-color:var(--accent-2);background:#EAF3FA;}
+  .opt span.opttext{font-size:14.5px;}
+
+  .footer-actions{display:flex;justify-content:flex-end;margin-top:8px;}
+
+  /* result table */
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  thead th{
+    font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--muted);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);
+  }
+  tbody td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  .tag{
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:11px;
+    padding:3px 9px;border-radius:20px;display:inline-block;
+  }
+  .tag.ok{background:var(--success-bg);color:var(--success);}
+  .tag.bad{background:var(--danger-bg);color:var(--accent-dark);}
+  .status-line{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;
+    padding:10px 16px;border-radius:9px;margin:6px 0 22px;
+  }
+  .status-line.tuntas{background:var(--success-bg);color:var(--success);}
+  .status-line.belum{background:var(--danger-bg);color:var(--accent-dark);}
+  .result-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;}
+  .hidden{display:none !important;}
+  .divider{height:1px;background:var(--line);margin:22px 0;}
+  .kkm-note{font-size:12px;color:var(--muted);text-align:center;margin-top:-8px;margin-bottom:20px;}
+  @media (max-width:520px){
+    .meta-grid{grid-template-columns:1fr;}
+    .options{margin-left:0;}
+    .qhead{gap:10px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">IPA · Kelas 9 · Sumatif Lingkup Materi</div>
+  <h1>Tekanan pada Zat Padat</h1>
+  <p class="sub">Asesmen online — 10 soal pilihan ganda · alokasi waktu 15 menit</p>
+
+  <!-- ===================== LAYAR 1: MULAI ===================== -->
+  <section id="screen-start" class="panel">
+    <svg class="gauge-wrap" width="0" height="0"></svg>
+    <div class="gauge-wrap">
+      <svg width="260" height="150" viewBox="0 0 260 150">
+        <path d="M 20 130 A 110 110 0 0 1 100 25" stroke="#1E7D4F" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <path d="M 100 25 A 110 110 0 0 1 160 25" stroke="#E8B93B" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <path d="M 160 25 A 110 110 0 0 1 240 130" stroke="#D6455A" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <circle cx="130" cy="130" r="8" fill="#132038"/>
+        <line x1="130" y1="130" x2="60" y2="70" stroke="#132038" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="meta-grid">
+      <div><span class="meta-label">Mata Pelajaran</span><span class="meta-value">Ilmu Pengetahuan Alam</span></div>
+      <div><span class="meta-label">Kelas</span><span class="meta-value">IX (Sembilan)</span></div>
+      <div><span class="meta-label">Materi Pokok</span><span class="meta-value">Tekanan pada Zat Padat</span></div>
+      <div><span class="meta-label">Bentuk Soal</span><span class="meta-value">Pilihan Ganda</span></div>
+      <div><span class="meta-label">Jumlah Soal</span><span class="meta-value">10 Butir</span></div>
+      <div><span class="meta-label">Alokasi Waktu</span><span class="meta-value">15 Menit</span></div>
+    </div>
+    <label class="field-label" for="kelas-select">Pilih Kelas</label>
+    <select id="kelas-select">
+      <option value="">— Pilih Kelas —</option>
+      <option value="A">IX A</option>
+      <option value="B">IX B</option>
+      <option value="C">IX C</option>
+      <option value="D">IX D</option>
+      <option value="E">IX E</option>
+      <option value="F">IX F</option>
+    </select>
+    <div style="height:14px"></div>
+    <label class="field-label" for="nama-select">Pilih Nama</label>
+    <select id="nama-select" disabled>
+      <option value="">— Pilih kelas terlebih dahulu —</option>
+    </select>
+    <div style="height:18px"></div>
+    <button class="btn btn-accent btn-block" id="btn-start">Mulai Mengerjakan →</button>
+  </section>
+
+  <!-- ===================== LAYAR 2: SOAL ===================== -->
+  <section id="screen-quiz" class="hidden">
+    <div class="topbar">
+      <div class="timer" id="timer-display">15:00</div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-text" id="progress-text">0 / 10 terjawab</div>
+    </div>
+    <div id="quiz-list"></div>
+    <div class="footer-actions">
+      <button class="btn btn-accent" id="btn-submit">Selesai &amp; Kumpulkan</button>
+    </div>
+  </section>
+
+  <!-- ===================== LAYAR 3: HASIL ===================== -->
+  <section id="screen-result" class="hidden">
+    <div class="panel" style="text-align:center;">
+      <div class="eyebrow" style="justify-content:center;">Hasil Asesmen</div>
+      <div class="gauge-wrap">
+        <svg width="260" height="150" viewBox="0 0 260 150">
+          <path d="M 20 130 A 110 110 0 0 1 100 25" stroke="#1E7D4F" stroke-width="16" fill="none" stroke-linecap="round"/>
+          <path d="M 100 25 A 110 110 0 0 1 160 25" stroke="#E8B93B" stroke-width="16" fill="none" stroke-linecap="round"/>
+          <path d="M 160 25 A 110 110 0 0 1 240 130" stroke="#D6455A" stroke-width="16" fill="none" stroke-linecap="round"/>
+          <circle cx="130" cy="130" r="8" fill="#132038"/>
+          <line id="gauge-needle" class="needle" x1="130" y1="130" x2="60" y2="70" stroke="#132038" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="gauge-readout">
+        <div class="num" id="score-num">0</div>
+        <div class="lbl">Nilai Akhir (Skor Maksimal 100)</div>
+      </div>
+      <div class="divider"></div>
+      <div id="status-line" class="status-line"></div>
+      <div class="kkm-note">Kriteria Ketercapaian Tujuan Pembelajaran (KKTP): ≥ 70</div>
+    </div>
+
+    <div class="panel">
+      <h3 style="font-family:'Space Grotesk',sans-serif;margin-top:0;">Rincian Jawaban — <span id="nama-hasil"></span> <span style="color:var(--muted);font-weight:400;">(Kelas IX <span id="kelas-hasil"></span>)</span></h3>
+      <table>
+        <thead>
+          <tr><th>No</th><th>Jawaban Kamu</th><th>Kunci</th><th>Status</th><th>Skor</th></tr>
+        </thead>
+        <tbody id="result-body"></tbody>
+      </table>
+      <div class="result-actions">
+        <button class="btn btn-ghost" id="btn-restart">↺ Ulangi Asesmen</button>
+        <button class="btn" id="btn-export" style="background:var(--accent-2);">⬇ Unduh Hasil (Excel)</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ======================= DATA SOAL =======================
+const QUESTIONS = [
+  {
+    text: "Tekanan pada zat padat didefinisikan sebagai...",
+    options: [
+      "besar gaya yang bekerja pada suatu benda",
+      "besar gaya per satuan luas bidang tekan tempat gaya tersebut bekerja",
+      "besar massa benda dibagi dengan volumenya",
+      "besar energi yang dipindahkan oleh suatu gaya"
+    ],
+    key: 1
+  },
+  {
+    text: "Satuan tekanan dalam Sistem Internasional (SI) adalah...",
+    options: ["Newton (N)", "Joule (J)", "Pascal (Pa)", "Watt (W)"],
+    key: 2
+  },
+  {
+    text: "Perhatikan pernyataan berikut!\n(1) Semakin besar gaya tekan, semakin besar tekanan yang dihasilkan.\n(2) Semakin besar luas bidang tekan, semakin besar tekanan yang dihasilkan.\n(3) Semakin kecil luas bidang tekan, semakin besar tekanan yang dihasilkan.\nPernyataan yang benar mengenai hubungan gaya, luas bidang tekan, dan tekanan ditunjukkan oleh nomor...",
+    options: ["(1) dan (2)", "(1) dan (3)", "(2) dan (3)", "(1), (2), dan (3)"],
+    key: 1
+  },
+  {
+    text: "Ujung paku dibuat runcing, sedangkan bagian kepala palu yang digunakan untuk memukul dibuat rata dan lebar. Tujuan ujung paku dibuat runcing adalah agar...",
+    options: [
+      "paku lebih mudah dicabut kembali dari kayu",
+      "paku menghasilkan tekanan yang kecil sehingga sulit menancap",
+      "paku menghasilkan tekanan yang besar sehingga mudah menancap ke kayu",
+      "gaya yang diberikan pada paku menjadi lebih kecil"
+    ],
+    key: 2
+  },
+  {
+    text: "Sebuah balok kayu memberikan gaya tekan sebesar 40 N pada permukaan lantai dengan luas bidang tekan 2 m². Besar tekanan yang dihasilkan balok tersebut adalah...",
+    options: ["10 Pa", "20 Pa", "40 Pa", "80 Pa"],
+    key: 1
+  },
+  {
+    text: "Sebuah kotak menekan lantai dengan gaya 50 N. Jika luas alas kotak tersebut adalah 250 cm², besar tekanan yang dihasilkan kotak terhadap lantai adalah...",
+    options: ["200 Pa", "500 Pa", "2.000 Pa", "5.000 Pa"],
+    key: 2
+  },
+  {
+    text: "Balok A memiliki berat 100 N dengan luas alas 0,5 m², sedangkan balok B memiliki berat 100 N dengan luas alas 0,2 m². Kedua balok diletakkan di atas permukaan pasir yang sama. Pernyataan yang tepat mengenai tekanan kedua balok adalah...",
+    options: [
+      "Balok A menghasilkan tekanan lebih besar daripada balok B",
+      "Balok B menghasilkan tekanan lebih besar daripada balok A",
+      "Tekanan yang dihasilkan kedua balok sama besar",
+      "Balok A dan B tidak menghasilkan tekanan karena beratnya sama"
+    ],
+    key: 1
+  },
+  {
+    text: "Seorang siswa memakai sepatu hak tinggi dengan luas alas tumit 5 cm², sedangkan siswa lain memakai sepatu olahraga dengan luas alas 150 cm². Jika berat kedua siswa tersebut sama dan mereka berjalan di atas tanah yang lembek, pernyataan yang paling tepat adalah...",
+    options: [
+      "sepatu olahraga akan lebih mudah terperosok karena luas alasnya besar",
+      "sepatu hak tinggi akan lebih mudah terperosok karena menghasilkan tekanan yang lebih besar",
+      "kedua jenis sepatu menghasilkan tekanan yang sama besar",
+      "sepatu hak tinggi tidak menghasilkan tekanan karena luas alasnya kecil"
+    ],
+    key: 1
+  },
+  {
+    text: "Sebuah benda bermassa 5 kg diletakkan di atas meja dengan luas bidang sentuh 0,25 m². Jika percepatan gravitasi bumi adalah 10 m/s², besar tekanan yang diberikan benda tersebut terhadap permukaan meja adalah...",
+    options: ["20 Pa", "50 Pa", "125 Pa", "200 Pa"],
+    key: 3
+  },
+  {
+    text: "Seorang pendaki menggunakan alas kaki khusus (snowshoes) yang lebar saat berjalan di atas salju agar tidak mudah terperosok. Jika berat pendaki tersebut tetap, penjelasan yang paling tepat mengenai prinsip fisika yang dimanfaatkan pada snowshoes adalah...",
+    options: [
+      "snowshoes memperbesar gaya berat pendaki sehingga tekanan terhadap salju berkurang",
+      "snowshoes memperbesar luas bidang tekan sehingga tekanan yang dihasilkan terhadap salju menjadi lebih kecil",
+      "snowshoes memperkecil luas bidang tekan sehingga tekanan yang dihasilkan menjadi lebih besar",
+      "snowshoes mengubah massa jenis salju sehingga pendaki tidak terperosok"
+    ],
+    key: 1
+  }
+];
+const OPT_LETTERS = ["A","B","C","D"];
+const TOTAL_TIME = 15 * 60; // seconds
+const KKTP = 70;
+
+// ======================= DAFTAR SISWA PER KELAS =======================
+const STUDENTS = {
+  "A": ["ABID AQILA PRANAJA","AFRIAN SAPUTRA","AHMAT KHOIRUL MISBAHUDIN","ALVARO YUNANDA OKTINO","ANISA ANESTIA","ARUMI EKA AYU LESTARI","ASYFA NURFADILA","AZWA KURNIA SAPUTRA","BIMA DWI PUTRA","DEDI SETIAWAN JATI WENING PURNOMO","DEVICA PUTRI ANGGRAINI","DIO MAYVANO","FARA AYU SALSABILA","FEBRIADI SAPUTRA","GALIH ANANDA RACHMAN","KAFA","KEYLA CAHYA ATHALIA","KEZIA AINI ZULAIKA NINGTYAS","MANDA NITIYA AVIANI","MUSTAFIK VARIS MAULANA","MUTIARA AZMEI LISTYOWATI","NADIEN MEUTIARA SUKMA","NAIFATUL ZULFA","NUZZUA REIVA","ODIK TAUFIQURROHMAN","PERMATA MUSTIKA ALVIONITA","QAYYUMU ARUMI MAHARTANIA","RADEN RARA NAYA AULIA ASIH","SATRIA ADYASA NUSANTARA","SELY NUR ASHIFA","WISNU DWI SAPUTRA"],
+  "B": ["AKBAR KHOIRUL UMAM","ALFINSYA REZA SAPUTRA","ANANDA BAGAS LIYAN SAPUTRA","ARCEINA SEVILLA","ARIFKI EKA PUTRA","ARKA KEVIN DINATA","DEA ISTIQOMAH","DIO NUR FAUZAN","DWI NUR IKSAN","FEBIRA AURELLIA","ILYAS ZULKIFLI","INDIRA PUTRI LISTIKA","JACINDA RUELA MAHSA","KANAYA ALTHAFUNISSA AGUSTIN","KANIA MARSYA OKTAVIANI","LINTANG JA'FAR ABIANDRA","LUTHFI RAMDHAN HIBATULLAH","MEYSYA ALIF NUR FATHONAH","MICO FERNANDO","MUHAMMAD DIFA SAPUTRA","MUHAMMAD FIRNANDA","MUHAMMAD RAFA SAPUTRA","NAILA ALZENA SAFA","NETTISYA NAZWA DIANDHYRA","PUTRI HANI NUR HIDAYATI","RANGGA AQSHAL JOHANSYAH","SRI WULANDARI","SYAFIRA ZAHROTUM MUNIROH","TERA CESIA","ZULFA TANAYA"],
+  "C": ["AKHMAD THOLIB ABBAS","ALFITA SHOFI NADHIRA","ASKUN ROMADHON","ASYATUN NISWAH","ATAYA AZUAN MEYLANO","AZILA NUR IZZAFITRI","ELDA CHIKMATUR ROCHMAH","ELVIDA LARASATI","EVAN JAMAL MUSTHOFA OZIL","FA'IQ SULTAN AJI","FARAH NAFISA NURANIFAH","FAUZAN ALFAN TAQIYAN","GISSYA AZZAHRA ALTHAFUNNISA","KANAFARO CHRIZTIAN TONY","KANAYA CAHAYA NINGRUM","KEVIN ANGGIE PRATAMA","NABILA FIRANIKA ANINDI","NADHIFA AQILA ZAHWA","NICXO DIMAS SAPUTRA","PUTRI NURAHMI","RAIHAN DAFA AKMAL FAUZI","RETNO KARTIKA SARI","SILVIA AGUSTINA","TEO SAPUTRA","VITO ARDANTA NURROHMAN","WINNIE ALIYA AGASSI","YUSUF SADEWA LANGIT RAMADHAN","ZAHIERA RACHMADHANI","ZAHRA AULIA","ZHIFARA PURI NATASYA","ZIDAN AJI SYAHPUTRA","ZIVANA CARISSA PUTRI"],
+  "D": ["'ASA NAYLIS SA'DIYYAH","ADHELYA PRIHANDINI TRISTI","ADNAN HAFIZH ABIMANYU","AKILLA CHELSEA FABIONA","ANGELICA KINARIAN KAYANA","ARIFAH ZIYAN SHALIHAH","ARVINO AKBAR PRASETYA","ASYFA JUNO NAUFLAWATI","AXCEYLA DHEA ANGGRAINI","AYRA FAZIA","AZZURA QUEEN PRATAMA","BERLIANTI MANDA SAFIRA","DZAKWAAN FAKHRY AL FATIH","FERDINAND FELIK SAPUTRA","FILZAH SAUSAN NIDA GHASSANI","GAGAS ADE PRATAMA","HENNDAR RADITIYA LUKITO","JESSICA KUMALA DEWI","KEVIN GUSTAVO ARTHADANI BINTANG","LUTHFIYYA ZALFA DWI ALSANI","MUHAMMAD CELLO HARYANTO","MUHAMMAD RAFIQUL HAMIM","NAUFAL PRADITA","RAHELINA APRILLIA PUTRI","RAVA NUR HIDAYAT","RAVI NUR HIDAYAT","RIDWAN ARIS PRADANA","SITI AMINAH","SOFIA KARINA PUTRI","SYAHRUL RAHMAT FADHILAH","TAUFIQ ACHMAD NORCHOLIS","TIFFANO AUGESTA RAHMADAN"],
+  "E": ["ALIFFIAN NUR RACHMAN","ANINDYA FISKA LARASATI","ARDIANSYAH YUSUF SETIAWAN","DANIS NAZILATUL ULYA","DIRA ANINDITA","DZAKIA NAJAMUDDIN AKBAR","EKA ARDHAN ALFAREZA PUTRA","ELSYA KURNIA MEGA","FAHRI DZUL HILMI","FAREL VALENTINO","ILHAM OKTA PRATAMA","KESYA KURNIA MEGA","KHAISYA NUR KHASANAH","KYLA YAFFA OKTAVIANA","MELA NUR CAHYANI","MUADZ SIDIK HANAFI","MUHAMMAD KELVIN APRILIO","MUHAMMAD ULIN NUHA","MUKTI KHOIRUL HANAFI","NAUFAL RAFI MUSYAFFA","NAYLA AURELLIA PUTRI","NAZZIFA ALMAYSHA NIZRHIINA","NURUL AZKIA","RADHITYA NUR KHUSNA","RENTA SAPTA UTAMA","RESTU ANNAS FADILLAH","RIDZO FITRIANTO","RIFA RIZKI ROFIAH","RIZKI HIDAYATULLOH","SILVIA NAJWA","SRI NITAYANTI"],
+  "F": ["ALDIAN FAJAR","ALIFAH FALMA FEBYOLA","ALVIN NURRIYAN PUTRANTO","ARSHAVIN RIZALUL HAKIM","CHELSI PUTRI ARDIATRI","CLARA ANGELIA SAPUTRI","FAIRREL APRILLIO AL ZAIN","FAREL ARDIYANSYAH","FELIA PRADIFTA","IVANO DWIANGGA PUTRA","KHANZA AQILLA MAYLIAN","KIKI AMELIA","LIAN DWI ISWARI","MIFTAKHUL SAHRIL HUDA","MOHAMAD HABIB NURROHMAN","MUHAMMAD KAREL","MUHQAMAT AHQNAN SAIFULLOH","NAJWA SYARIFAH ERVIANA","NANO FILZA ALKARIM","NAUFAL FADIL IBRAHIM","NIKE SABRINA ROHMAT","OLIVYA CENDY NURRYLA","RAFA OKTA ADELIO","RAFFASYA NIZAM PRATAMA","RAHELYA AISHA NUR FATONAH","RAUFFI ACHMAD NORCHOLIS","RHEA MECCA ASRIYANTO","RIA ANANDA KARYADI","SETO HARI NUGROHO","VENALIA AISYA FILIANI","ZELDA ARYARAFFI VINDHIGA SAKTI","ZHAHRA ZAIN AULIA"]
+};
+
+let answers = new Array(QUESTIONS.length).fill(null);
+let namaPeserta = "";
+let kelasPeserta = "";
+let timeLeft = TOTAL_TIME;
+let timerHandle = null;
+let submitted = false;
+
+// ======================= DROPDOWN KELAS & NAMA =======================
+const kelasSelect = document.getElementById("kelas-select");
+const namaSelect = document.getElementById("nama-select");
+
+kelasSelect.addEventListener("change", () => {
+  const kelas = kelasSelect.value;
+  namaSelect.innerHTML = "";
+  if(!kelas){
+    namaSelect.disabled = true;
+    namaSelect.innerHTML = '<option value="">— Pilih kelas terlebih dahulu —</option>';
+    return;
+  }
+  namaSelect.disabled = false;
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "— Pilih Nama —";
+  namaSelect.appendChild(placeholder);
+  STUDENTS[kelas].forEach(nama => {
+    const opt = document.createElement("option");
+    opt.value = nama;
+    opt.textContent = nama;
+    namaSelect.appendChild(opt);
+  });
+});
+
+// ======================= RENDER SOAL =======================
+function renderQuiz(){
+  const list = document.getElementById("quiz-list");
+  list.innerHTML = "";
+  QUESTIONS.forEach((q, qi) => {
+    const card = document.createElement("div");
+    card.className = "panel qcard";
+    const optsHtml = q.options.map((opt, oi) => `
+      <label class="opt" data-qi="${qi}" data-oi="${oi}">
+        <input type="radio" name="q${qi}" value="${oi}">
+        <span class="optlet">${OPT_LETTERS[oi]}</span>
+        <span class="opttext">${opt}</span>
+      </label>
+    `).join("");
+    card.innerHTML = `
+      <div class="qhead">
+        <div class="qnum">${qi+1}</div>
+        <div class="qtext">${q.text}</div>
+      </div>
+      <div class="options">${optsHtml}</div>
+    `;
+    list.appendChild(card);
+  });
+
+  list.querySelectorAll(".opt").forEach(optEl => {
+    optEl.addEventListener("click", () => {
+      const qi = parseInt(optEl.dataset.qi);
+      const oi = parseInt(optEl.dataset.oi);
+      answers[qi] = oi;
+      optEl.querySelector("input").checked = true;
+      document.querySelectorAll(`.opt[data-qi="${qi}"]`).forEach(el => el.classList.remove("selected"));
+      optEl.classList.add("selected");
+      updateProgress();
+    });
+  });
+}
+
+function updateProgress(){
+  const answered = answers.filter(a => a !== null).length;
+  document.getElementById("progress-fill").style.width = (answered / QUESTIONS.length * 100) + "%";
+  document.getElementById("progress-text").textContent = `${answered} / ${QUESTIONS.length} terjawab`;
+}
+
+// ======================= TIMER =======================
+function formatTime(s){
+  const m = Math.floor(s/60).toString().padStart(2,"0");
+  const sec = (s%60).toString().padStart(2,"0");
+  return `${m}:${sec}`;
+}
+function startTimer(){
+  const el = document.getElementById("timer-display");
+  el.textContent = formatTime(timeLeft);
+  timerHandle = setInterval(() => {
+    timeLeft--;
+    el.textContent = formatTime(timeLeft);
+    if(timeLeft <= 60) el.classList.add("warn");
+    if(timeLeft <= 0){
+      clearInterval(timerHandle);
+      finishQuiz(true);
+    }
+  }, 1000);
+}
+
+// ======================= NAVIGASI LAYAR =======================
+document.getElementById("btn-start").addEventListener("click", () => {
+  const kelas = kelasSelect.value;
+  const nama = namaSelect.value;
+  if(!kelas){
+    alert("Mohon pilih kelas terlebih dahulu sebelum memulai asesmen.");
+    return;
+  }
+  if(!nama){
+    alert("Mohon pilih nama kamu terlebih dahulu sebelum memulai asesmen.");
+    return;
+  }
+  namaPeserta = nama;
+  kelasPeserta = kelas;
+  renderQuiz();
+  updateProgress();
+  document.getElementById("screen-start").classList.add("hidden");
+  document.getElementById("screen-quiz").classList.remove("hidden");
+  startTimer();
+});
+
+document.getElementById("btn-submit").addEventListener("click", () => {
+  const answered = answers.filter(a => a !== null).length;
+  if(answered < QUESTIONS.length){
+    const sisa = QUESTIONS.length - answered;
+    const lanjut = confirm(`Masih ada ${sisa} soal yang belum dijawab. Yakin ingin mengumpulkan sekarang?`);
+    if(!lanjut) return;
+  }
+  finishQuiz(false);
+});
+
+document.getElementById("btn-restart").addEventListener("click", () => {
+  location.reload();
+});
+
+// ======================= HITUNG HASIL =======================
+let lastResultRows = [];
+function finishQuiz(timeUp){
+  if(submitted) return;
+  submitted = true;
+  clearInterval(timerHandle);
+
+  let correctCount = 0;
+  lastResultRows = QUESTIONS.map((q, qi) => {
+    const isCorrect = answers[qi] === q.key;
+    if(isCorrect) correctCount++;
+    return {
+      no: qi+1,
+      jawaban: answers[qi] === null ? "-" : OPT_LETTERS[answers[qi]],
+      kunci: OPT_LETTERS[q.key],
+      benar: isCorrect,
+      skor: isCorrect ? 10 : 0
+    };
+  });
+  const nilaiAkhir = correctCount * 10;
+
+  document.getElementById("screen-quiz").classList.add("hidden");
+  document.getElementById("screen-result").classList.remove("hidden");
+  document.getElementById("nama-hasil").textContent = namaPeserta;
+  document.getElementById("kelas-hasil").textContent = kelasPeserta;
+  document.getElementById("score-num").textContent = nilaiAkhir;
+
+  // gauge needle: -60deg (skor 0) to 240deg sweep across 260deg total range visually
+  const needle = document.getElementById("gauge-needle");
+  const angle = -125 + (nilaiAkhir/100) * 250; // derajat, disesuaikan dengan busur gauge
+  needle.style.transform = `rotate(${angle}deg)`;
+
+  const statusEl = document.getElementById("status-line");
+  if(nilaiAkhir >= KKTP){
+    statusEl.textContent = "✓ TUNTAS";
+    statusEl.className = "status-line tuntas";
+  } else {
+    statusEl.textContent = "✗ BELUM TUNTAS — Perlu Remedial";
+    statusEl.className = "status-line belum";
+  }
+
+  const tbody = document.getElementById("result-body");
+  tbody.innerHTML = lastResultRows.map(r => `
+    <tr>
+      <td>${r.no}</td>
+      <td>${r.jawaban}</td>
+      <td>${r.kunci}</td>
+      <td><span class="tag ${r.benar ? 'ok' : 'bad'}">${r.benar ? 'BENAR' : 'SALAH'}</span></td>
+      <td>${r.skor}</td>
+    </tr>
+  `).join("");
+
+  if(timeUp){
+    alert("Waktu pengerjaan telah habis. Jawabanmu telah otomatis dikumpulkan.");
+  }
+}
+
+// ======================= EKSPOR EXCEL (SheetJS) =======================
+document.getElementById("btn-export").addEventListener("click", () => {
+  const headerRow = ["Nama", "Kelas"];
+  for(let i=1;i<=QUESTIONS.length;i++) headerRow.push(`Jawaban Soal ${i}`);
+  for(let i=1;i<=QUESTIONS.length;i++) headerRow.push(`Skor Soal ${i}`);
+  headerRow.push("Skor Total");
+
+  const dataRow = [namaPeserta, "IX " + kelasPeserta];
+  lastResultRows.forEach(r => dataRow.push(r.jawaban));
+  lastResultRows.forEach(r => dataRow.push(r.skor));
+  const skorTotal = lastResultRows.reduce((sum, r) => sum + r.skor, 0);
+  dataRow.push(skorTotal);
+
+  const wsData = [headerRow, dataRow];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  ws["!cols"] = headerRow.map((_, i) => ({ wch: i === 0 ? 22 : 14 }));
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Hasil Asesmen");
+
+  const safeName = namaPeserta.replace(/[^a-z0-9]+/gi, "_");
+  XLSX.writeFile(wb, `Hasil_Asesmen_Tekanan_Zat_Padat_IX${kelasPeserta}_${safeName}.xlsx`);
+});
+</script>
+</body>
+</html>
